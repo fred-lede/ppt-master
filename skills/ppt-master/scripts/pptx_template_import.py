@@ -23,7 +23,6 @@ Reads OOXML directly via `pptx_to_svg` and writes a reusable reference workspace
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import shutil
 import tempfile
@@ -64,7 +63,10 @@ def _project_authoring_directory(
 ) -> int:
     """Create one compact, readable authoring bundle in the transaction."""
     from extract_svg_assets import extract_directory
-    from svg_authoring_view import project_svg_batch
+    from svg_authoring_view import (
+        project_svg_batch,
+        refresh_initial_authoring_manifest,
+    )
 
     source_root = staged_dir / source_dir
     authoring_root = staged_dir / output_dir
@@ -97,19 +99,7 @@ def _project_authoring_directory(
         ),
         reuse_inventory_path=reuse_inventory_path,
     )
-    authoring_manifest_path = authoring_root / "authoring_manifest.json"
-    authoring_manifest = json.loads(
-        authoring_manifest_path.read_text(encoding="utf-8")
-    )
-    for document in authoring_manifest.get("documents", []):
-        authoring_path = authoring_root / document["authoring"]
-        document["initial_authoring_sha256"] = hashlib.sha256(
-            authoring_path.read_bytes()
-        ).hexdigest()
-    authoring_manifest_path.write_text(
-        json.dumps(authoring_manifest, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    refresh_initial_authoring_manifest(authoring_root)
     return len(reports)
 
 
